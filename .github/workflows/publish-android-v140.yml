@@ -1,0 +1,41 @@
+name: Publish A2ZMoviez v1.4.0
+on:
+  push:
+    branches: ['release/android-v1.4.0']
+permissions:
+  contents: write
+concurrency: publish-android-v1.4.0
+jobs:
+  publish:
+    if: github.repository == 'yashj84/A2ZMoviez'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify signed APK and publish stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          apk=A2ZMoviez-1.4.0.apk
+          digest=99dabfc717d55cb6ca1599cb61ade418d86df554bb8067193c29aea6a0652bf6
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/git/blobs/7eead28f4b7e263c0d07ababf00e5b642ae5bfc3" > "$apk"
+          echo "$digest  $apk" | sha256sum --check -
+          cat > notes.md <<'NOTES'
+          ## A2ZMoviez for Android
+
+          - Double-tap a movie to bring back the title, back arrow and provider picker. The top-right arrow still works.
+          - The navigation bar extends to the top edge and keeps controls below the status icons.
+          - Browsing reuses recent catalog requests, loads smaller images and reduces scrolling effects.
+          - The Updates button now checks for stable releases.
+
+          ## Installing
+          
+          Download A2ZMoviez-1.4.0.apk manually for the first update from v1.3.4 Preview, v1.3.3 Preview or v1.3.2-Test. These builds share the same signing certificate. Version 1.3.1 has a different signature and cannot upgrade in place.
+
+          A previous build triggered a Play Protect warning. Keep Play Protect enabled and stop if warned. Device playback and Play Protect results remain unverified. Some providers may also act on a double-tap.
+
+          SHA-256 `99dabfc717d55cb6ca1599cb61ade418d86df554bb8067193c29aea6a0652bf6`
+          NOTES
+          gh release create v1.4.0 "$apk" --target "$GITHUB_SHA" --latest --title "A2ZMoviez v1.4.0" --notes-file notes.md
+          gh api "repos/$GH_REPO/releases/tags/v1.4.0" --jq '.tag_name, .prerelease, (.assets[] | [.name, .size, .digest] | @tsv)'
