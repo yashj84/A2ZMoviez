@@ -1,0 +1,36 @@
+name: Publish A2ZMoviez v1.3.4 Preview
+on:
+  push:
+    branches: ['release/android-v1.3.4-preview']
+permissions:
+  contents: write
+concurrency: publish-android-v1.3.4-preview
+jobs:
+  publish:
+    if: github.repository == 'yashj84/A2ZMoviez'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify signed preview and publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          apk=A2ZMoviez-v1.3.4-Preview.apk
+          digest=d7ecf9bb0afc84f86e8bdcd7ae9ae88390a98bba9b4f5f8e7f08403d7c429e3f
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/git/blobs/4a2386c32fabde257b042909d9c8fcf9041e406b" > "$apk"
+          echo "$digest  $apk" | sha256sum --check -
+          cat > notes.md <<'NOTES'
+          Android preview update for v1.3.3 Preview and v1.3.2-Test. This APK cannot update v1.3.1 in place.
+
+          - Movies and TV now offer Cinezo, Cinesrc, FlaxMovies and VidZee.
+          - Removed seven providers reported to reject sandboxed playback. Sandbox and popup restrictions remain enabled.
+          - Unavailable choices fall back to a valid saved provider or Cinezo. Saved timestamps remain available. You may need to seek manually.
+          
+          **Testing notice** Live provider playback and physical device installation remain unverified. A previous version triggered a Play Protect warning. Keep Play Protect enabled and stop if warned.
+
+          APK SHA-256 `d7ecf9bb0afc84f86e8bdcd7ae9ae88390a98bba9b4f5f8e7f08403d7c429e3f`
+          NOTES
+          gh release create v1.3.4-preview "$apk" --target "$GITHUB_SHA" --prerelease --latest=false --title "A2ZMoviez v1.3.4 Preview" --notes-file notes.md
+          gh api "repos/$GH_REPO/releases/tags/v1.3.4-preview" --jq '.tag_name, .prerelease, (.assets[] | [.name, .size, .digest] | @tsv)'
