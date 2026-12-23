@@ -1,0 +1,27 @@
+name: Publish A2ZMoviez v1.3.1
+on:
+  push:
+    branches: ['release/android-v1.3.1']
+permissions:
+  contents: write
+concurrency: publish-android-v1.3.1
+jobs:
+  publish:
+    if: github.repository == 'yashj84/A2ZMoviez'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify signed APK and publish stable update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          apk=A2ZMoviez-v1.3.1.apk
+          digest=c52cfe26e74be79ca841e45b344274b2fe2e5c73cfffeede94142a2bb1b60a9a
+          echo "$digest  $apk" | sha256sum --check -
+          gh release create v1.3.1 "$apk" --target "$GITHUB_SHA" --latest --title "A2ZMoviez v1.3.1" --notes "Updated the Android movie player with a cleaner title overlay and a new provider picker. Controls hide after five seconds and the arrow fades 2.5 seconds later. Tap the top-right corner to restore controls."
+          gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name, (.assets[] | [.name, .size, .digest] | @tsv)'
