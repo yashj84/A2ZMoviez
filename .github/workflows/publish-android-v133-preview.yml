@@ -1,0 +1,36 @@
+name: Publish A2ZMoviez v1.3.3 Preview
+on:
+  push:
+    branches: ['release/android-v1.3.3-preview']
+permissions:
+  contents: write
+concurrency: publish-android-v1.3.3-preview
+jobs:
+  publish:
+    if: github.repository == 'yashj84/A2ZMoviez'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify signed preview and publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          apk=A2ZMoviez-v1.3.3-Preview.apk
+          digest=317856eccc4ec43dae4e05e951bd40371d6e2b575d014d3467a6b3b6e8127922
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/git/blobs/cd47fff4a6d77d674b970d176d3c5fe8aa7abea5" > "$apk"
+          echo "$digest  $apk" | sha256sum --check -
+          cat > notes.md <<'NOTES'
+          Android test build for the preview channel.
+
+          - Uses the same signing certificate as v1.3.2-Test. Download manually for this first preview. It cannot update v1.3.1 in place.
+          - Restricts player navigation, popups and embedded downloads. Some providers may still display ads or refuse playback.
+          - Checks for new previews and opens GitHub on request. This build removes the in-app APK installer.
+
+          **Testing notice** A previous build triggered a Play Protect warning. This preview has not been cleared by Google or tested on a physical device. Keep Play Protect enabled and stop if warned.
+
+          APK SHA-256 `317856eccc4ec43dae4e05e951bd40371d6e2b575d014d3467a6b3b6e8127922`
+          NOTES
+          gh release create v1.3.3-preview "$apk" --target "$GITHUB_SHA" --prerelease --latest=false --title "A2ZMoviez v1.3.3 Preview" --notes-file notes.md
+          gh api "repos/$GH_REPO/releases/tags/v1.3.3-preview" --jq '.tag_name, .prerelease, (.assets[] | [.name, .size, .digest] | @tsv)'
