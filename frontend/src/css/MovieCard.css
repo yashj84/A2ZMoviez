@@ -1,0 +1,22 @@
+.movie-grid,.movies-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:24px 18px;}
+.Movie-card {position:relative;min-width:0;background:transparent;}
+.card-link {display:block;border-radius:12px; color:var(--text);}
+.movie-poster{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:2/3;border-radius:11px;background:linear-gradient(140deg,#2d263c,#1e1d26);border:1px solid #ffffff0e;}
+.movie-poster img{width:100%;height:100%;object-fit:cover;transition:transform .28s ease;}
+.poster-placeholder{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;color:var(--muted);}
+@media (hover:hover) and (pointer:fine){.card-link:hover img{transform:scale(1.045)}}
+.card-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:47px;height:47px;display:grid;place-items:center;padding-left:3px;background:var(--accent);color:var(--accent-ink);border-radius:50%;opacity:0;transition:opacity .2s;box-shadow:0 0 0 100px #0003;}
+@media (hover:hover) and (pointer:fine){.card-link:hover .card-play{opacity:1}}
+.card-link:focus-visible .card-play{opacity:1}
+@media (pointer:coarse){.card-link:active .movie-poster{opacity:.8}.movie-poster img{transition:none}}
+.card-rating{position:absolute;bottom:8px;left:8px;padding:4px 8px;border-radius:6px;font-size:.76rem;font-weight:700;background:#111019d9;color:#f3d385;}
+.favorite-btn{position:absolute;top:8px;right:8px;width:33px;height:33px;border:1px solid #ffffff3b;border-radius:9px;background:#15141cbb;color:#fff;font-size:1.3rem;line-height:1;display:grid;place-items:center;}
+.favorite-btn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+.favorite-btn:hover{border-color:var(--accent);}
+.movie-info{padding:10px 1px 0;}
+.movie-info h3{font-size:.94rem;font-weight:650;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.4;}
+.movie-info p{display:flex;align-items:center;gap:7px;font-size:.8rem;color:var(--muted);margin-top:3px;}
+.movie-info p span{color:#797684;}
+@media(min-width:1200px){.movie-grid,.movies-grid{grid-template-columns:repeat(auto-fill,minmax(174px,1fr));gap:27px 20px;}}
+@media(max-width:600px){.movie-grid,.movies-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 12px;}.movie-info h3{font-size:.87rem}.movie-info p{font-size:.76rem}.movie-poster{border-radius:9px}}
+@media(min-width:460px) and (max-width:600px){.movie-grid,.movies-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}

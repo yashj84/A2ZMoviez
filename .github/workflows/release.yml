@@ -1,0 +1,93 @@
+name: Publish A2ZMoviez Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/release.yml'
+concurrency: a2zmoviez-stable-android
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'yashj84/A2ZMoviez'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build release APK
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+          npm ci
+          node --test tests/*.test.js
+          javac -d "$RUNNER_TEMP" tests/*.java android/app/src/main/java/com/a2zmovies/app/{MovieTaps,ReleasePolicy,NavigationPolicy}.java
+          java -ea -cp "$RUNNER_TEMP" com.a2zmovies.app.ReleasePolicyTest
+          java -ea -cp "$RUNNER_TEMP" com.a2zmovies.app.MovieTapsTest
+          mapfile -t urls < <(node --input-type=module -e 'import {providers} from "./src/services/providers.js"; for(const p of Object.values(providers)){console.log(p.movie(42));console.log(p.tv(42,1,2));}')
+          test "${#urls[@]}" -gt 0
+          java -ea -cp "$RUNNER_TEMP" com.a2zmovies.app.NavigationPolicyTest "${urls[@]}"
+          npm run build
+          npx cap sync android
+          cd android
+          bash gradlew :app:assembleRelease
+      - name: Check original signing configuration
+        env:
+          STORE: ${{ secrets.A2Z_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.A2Z_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.A2Z_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.A2Z_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$STORE" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::Original v1.4.0 signing credentials are missing. Stable publication blocked; do not generate a replacement."
+            exit 1
+          fi
+      - name: Sign with the existing certificate
+        env:
+          STORE: ${{ secrets.A2Z_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.A2Z_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.A2Z_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.A2Z_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/a2z-signing.keystore"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$STORE" | base64 --decode > "$key"
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          version=$(aapt dump badging "$apk" | sed -n "s/^package: name='com.a2zmovies.app'.*versionName='\\([^']*\\)'.*/\\1/p")
+          [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          [[ "$version" == "1.4.1" ]]
+          aapt dump badging "$apk" | grep -F "versionCode='10'"
+          dest="A2ZMoviez-v$version.apk"
+          apksigner sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$dest" "$apk"
+          apksigner verify --print-certs "$dest" > "$RUNNER_TEMP/verify.txt"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: aa8ed5fe417b12ed2300b05afd064c5b288860617c3d5d99110826bb875e93d5' "$RUNNER_TEMP/verify.txt"
+          cp "$dest" "A2ZMoviez-$version.apk"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Publish stable APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          legacy="A2ZMoviez-$VERSION.apk"
+          requested="A2ZMoviez-v$VERSION.apk"
+          cmp "$legacy" "$requested"
+          digest=$(sha256sum "$requested" | cut -d' ' -f1)
+          gh release create "v$VERSION" "$requested" "$legacy" --target "$GITHUB_SHA" --title "A2ZMoviez v$VERSION — Bollywood Update" --latest --notes "Bollywood Movies and Shows with Hindi-original Indian catalog filters, trending, popular, latest and top rated, genre/year/sort and pagination. Existing mobile player, security and update checker retained. Both APK filenames contain the same signed bytes; the no-v filename supports v1.4.0 update detection."
+          gh api "repos/${{ github.repository }}/releases/latest" > "$RUNNER_TEMP/latest.json"
+          jq -e --arg version "v$VERSION" --arg sha "sha256:$digest" --arg requested "$requested" --arg legacy "$legacy" '.tag_name==$version and .draft==false and .prerelease==false and ([.assets[]|select(.state=="uploaded" and .digest==$sha and (.name==$requested or .name==$legacy))]|length==2)' "$RUNNER_TEMP/latest.json"

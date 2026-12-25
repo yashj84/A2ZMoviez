@@ -1,0 +1,9 @@
+.bollywood-tabs{display:flex;gap:7px;flex-wrap:wrap}
+.bollywood-tabs button,.bollywood-filters select{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 14px;font-size:.86rem;font-weight:600}
+.bollywood-tabs button.selected{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.bollywood-filters{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.bollywood-filters label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:.8rem;flex:1;min-width:105px}
+.bollywood-filters select{width:100%;min-width:0}
+.bollywood-filters select:disabled{opacity:.5}
+.bollywood .catalog{margin-top:24px}
+@media(max-width:460px){.bollywood-tabs button{padding:9px 10px;font-size:.8rem}.bollywood-filters{gap:7px}.bollywood-filters select{padding:9px 6px}}

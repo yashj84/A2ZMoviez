@@ -1,0 +1,25 @@
+.watch-history{margin:34px 0 0;min-width:0;}
+.watch-history-header{margin-bottom:15px;}
+.history-carousel{display:flex;gap:15px;overflow-x:auto;scroll-snap-type:x proximity;padding:3px 3px 13px;scrollbar-color:#45434d transparent;scrollbar-width:thin;}
+.history-card{flex:0 0 142px;min-width:0;position:relative;scroll-snap-align:start;}
+.history-link{display:block;border-radius:10px;}
+.history-poster{aspect-ratio:2/3;position:relative;overflow:hidden;border:1px solid #ffffff12;border-radius:10px;background:var(--surface);}
+.history-poster img{width:100%;height:100%;object-fit:cover;}
+.history-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0005;font-size:1.65rem;opacity:0;transition:opacity .2s;}
+.history-card:hover .history-overlay,.history-card:focus-within .history-overlay{opacity:1;}
+.delete-history-btn{position:absolute;top:7px;right:7px;border-radius:8px;background:#15141cce;border:1px solid #ffffff35;width:28px;height:28px;display:grid;place-items:center;font-size:.8rem;}
+.delete-history-btn:hover{background:#7a353d;}
+.history-info{padding:8px 1px;}
+.history-info h3{font-size:.88rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.history-info p{color:var(--muted);font-size:.76rem;}
+.watch-progress{position:absolute;bottom:0;left:0;right:0;height:5px;background:#08070ac9;}
+.watch-progress-bar{height:100%;background:var(--accent);}
+@media(max-width:600px){.watch-history{margin-top:26px;}.history-card{flex-basis:115px;}.history-carousel{gap:12px;}}
+.history-done{position:absolute;bottom:8px;left:8px;background:var(--accent);color:var(--accent-ink);border-radius:7px;font-size:.8rem;padding:3px 8px;font-weight:700;}
+.recommendations{margin-top:34px;min-width:0;}
+.recommendation-subtitle{font-size:.85rem;color:var(--muted);margin-top:3px;}
+.recommendation-row{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(142px,15vw,194px);gap:18px;overflow-x:auto;padding:3px 3px 12px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#45434d transparent;}
+.recommendation-item{min-width:0;scroll-snap-align:start;}
+.recommendation-reason{font-size:.74rem;color:var(--accent);margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.recommendation-empty{color:var(--muted);border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:18px;font-size:.9rem;}
+@media(max-width:600px){.recommendation-row{grid-auto-columns:132px;gap:12px;}.recommendations{margin-top:26px;}}

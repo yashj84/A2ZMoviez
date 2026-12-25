@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {cachedJSON} from "../src/services/catalogCache.js";
+test("catalog merges requests, reuses results, expires, evicts, and retries failures",async t=>{
+    let calls=0, fail=false, now=1000;
+    t.mock.method(Date,"now",()=>now);
+    t.mock.method(globalThis,"fetch",async ()=>({ok:!fail,json:async()=>({id:++calls})}));
+    await Promise.all([cachedJSON("popular"),cachedJSON("popular")]);
+    await cachedJSON("popular");
+    assert.equal(calls,1);
+    now+=301000;
+    await cachedJSON("popular");
+    assert.equal(calls,2);
+    fail=true;
+    await assert.rejects(cachedJSON("movie"));
+    fail=false;
+    assert.equal((await cachedJSON("movie")).id,3);
+    for(let i=0;i<48;i++)await cachedJSON(String(i));
+    assert.equal((await cachedJSON("movie")).id,52);
+});

@@ -1,0 +1,12 @@
+{
+  "appId": "com.a2zmovies.app",
+  "appName": "A2ZMoviez",
+  "webDir": "dist",
+  "backgroundColor": "#101014",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK"
+    }
+  }
+}
