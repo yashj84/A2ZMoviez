@@ -27,11 +27,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
       - name: Build release APK
         run: |
           set -euo pipefail
-          sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager"
+          "$sdkmanager" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
           npm ci
           node --test tests/*.test.js
           javac -d "$RUNNER_TEMP" tests/*.java android/app/src/main/java/com/a2zmovies/app/{MovieTaps,ReleasePolicy,NavigationPolicy}.java
