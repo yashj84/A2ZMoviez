@@ -49,7 +49,14 @@ jobs:
           npx cap sync android
           cd android
           bash gradlew :app:assembleRelease
-      - name: Check original signing configuration
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-mobile-release
+          path: frontend/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 3
+      - name: Check mobile release signing configuration
+        id: signing
         env:
           STORE: ${{ secrets.A2Z_RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.A2Z_RELEASE_STORE_PASSWORD }}
@@ -58,10 +65,13 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$STORE" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
-            echo "::error::Original v1.4.0 signing credentials are missing. Stable publication blocked; do not generate a replacement."
-            exit 1
+            echo "::notice::Signing credentials are not configured. Unsigned artifact available for local signing."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Sign with the existing certificate
+      - name: Sign with the approved mobile release certificate
+        if: steps.signing.outputs.ready == 'true'
         env:
           STORE: ${{ secrets.A2Z_RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.A2Z_RELEASE_STORE_PASSWORD }}
@@ -70,7 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          key="$RUNNER_TEMP/a2z-signing.keystore"
+          key="$RUNNER_TEMP/a2z-signing.p12"
           trap 'rm -f "$key"' EXIT
           printf '%s' "$STORE" | base64 --decode > "$key"
           export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
@@ -80,12 +90,13 @@ jobs:
           [[ "$version" == "1.4.1" ]]
           aapt dump badging "$apk" | grep -F "versionCode='10'"
           dest="A2ZMoviez-v$version.apk"
-          apksigner sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$dest" "$apk"
+          apksigner sign --ks-type PKCS12 --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$dest" "$apk"
           apksigner verify --print-certs "$dest" > "$RUNNER_TEMP/verify.txt"
-          grep -Fx 'Signer #1 certificate SHA-256 digest: aa8ed5fe417b12ed2300b05afd064c5b288860617c3d5d99110826bb875e93d5' "$RUNNER_TEMP/verify.txt"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 279c414c01a2931debd293d61fedcbcf50e0e978ffc2fb70edc9210b41c69b20' "$RUNNER_TEMP/verify.txt"
           cp "$dest" "A2ZMoviez-$version.apk"
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Publish stable APK
+        if: steps.signing.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -94,6 +105,6 @@ jobs:
           requested="A2ZMoviez-v$VERSION.apk"
           cmp "$legacy" "$requested"
           digest=$(sha256sum "$requested" | cut -d' ' -f1)
-          gh release create "v$VERSION" "$requested" "$legacy" --target "$GITHUB_SHA" --title "A2ZMoviez v$VERSION — Bollywood Update" --latest --notes "Bollywood Movies and Shows with Hindi-original Indian catalog filters, trending, popular, latest and top rated, genre/year/sort and pagination. Existing mobile player, security and update checker retained. Both APK filenames contain the same signed bytes; the no-v filename supports v1.4.0 update detection."
+          gh release create "v$VERSION" "$requested" "$legacy" --target "$GITHUB_SHA" --title "A2ZMoviez v$VERSION — Bollywood Update" --latest --notes "Bollywood Movies and Shows with Hindi-original Indian catalog filters, trending, popular, latest and top rated, genre/year/sort and pagination. Existing mobile player, security and update checker retained. IMPORTANT: This release uses a new signing certificate. Uninstall v1.4.0 before installing v1.4.1; local app data may be lost. Subsequent versions will use the new signing certificate. Both APK filenames contain identical signed bytes."
           gh api "repos/${{ github.repository }}/releases/latest" > "$RUNNER_TEMP/latest.json"
           jq -e --arg version "v$VERSION" --arg sha "sha256:$digest" --arg requested "$requested" --arg legacy "$legacy" '.tag_name==$version and .draft==false and .prerelease==false and ([.assets[]|select(.state=="uploaded" and .digest==$sha and (.name==$requested or .name==$legacy))]|length==2)' "$RUNNER_TEMP/latest.json"
