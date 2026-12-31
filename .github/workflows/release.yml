@@ -87,8 +87,8 @@ jobs:
           apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
           version=$(aapt dump badging "$apk" | sed -n "s/^package: name='com.a2zmovies.app'.*versionName='\\([^']*\\)'.*/\\1/p")
           [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
-          [[ "$version" == "1.4.1" ]]
-          aapt dump badging "$apk" | grep -F "versionCode='10'"
+          [[ "$version" == "1.4.2" ]]
+          aapt dump badging "$apk" | grep -F "versionCode='11'"
           dest="A2ZMoviez-v$version.apk"
           apksigner sign --ks-type PKCS12 --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$dest" "$apk"
           apksigner verify --print-certs "$dest" > "$RUNNER_TEMP/verify.txt"
@@ -105,6 +105,7 @@ jobs:
           requested="A2ZMoviez-v$VERSION.apk"
           cmp "$legacy" "$requested"
           digest=$(sha256sum "$requested" | cut -d' ' -f1)
-          gh release create "v$VERSION" "$requested" "$legacy" --target "$GITHUB_SHA" --title "A2ZMoviez v$VERSION — Bollywood Update" --latest --notes "Bollywood Movies and Shows with Hindi-original Indian catalog filters, trending, popular, latest and top rated, genre/year/sort and pagination. Existing mobile player, security and update checker retained. IMPORTANT: This release uses a new signing certificate. Uninstall v1.4.0 before installing v1.4.1; local app data may be lost. Subsequent versions will use the new signing certificate. Both APK filenames contain identical signed bytes."
+          gh release create "v$VERSION" "$requested" "$legacy" --target "$GITHUB_SHA" --title "A2ZMoviez v$VERSION — Catalog Diagnostics Update" --latest --notes "Adds specific catalog HTTP, timeout, network, response and poster error codes; a copyable local diagnostics report and optional native HTTPS connectivity check for the catalog and image hosts. Poster fallback remains selectable. Same signing certificate as v1.4.1; install over v1.4.1 to preserve data. Existing v1.4.0 installations still require a one-time reinstall. Both APK filenames contain identical signed bytes."
           gh api "repos/${{ github.repository }}/releases/latest" > "$RUNNER_TEMP/latest.json"
           jq -e --arg version "v$VERSION" --arg sha "sha256:$digest" --arg requested "$requested" --arg legacy "$legacy" '.tag_name==$version and .draft==false and .prerelease==false and ([.assets[]|select(.state=="uploaded" and .digest==$sha and (.name==$requested or .name==$legacy))]|length==2)' "$RUNNER_TEMP/latest.json"
+

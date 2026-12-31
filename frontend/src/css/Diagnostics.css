@@ -1,0 +1,8 @@
+.diagnostic-code{font-family:monospace;font-weight:700;color:var(--text);overflow-wrap:anywhere}
+.diagnostic-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:12px}
+.diagnostic-actions a{text-decoration:none}
+.diagnostics-panel{max-width:720px;margin:24px auto;padding:20px;display:grid;gap:14px;min-width:0}
+.diagnostics-panel h1{font-size:1.6rem}
+.diagnostics-panel textarea{width:100%;min-height:180px;resize:vertical;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px;font: .85rem/1.6 monospace}
+.diagnostics-panel .diagnostic-note{font-size:.85rem;color:var(--muted)}
+.poster-error-code{display:block;font: .65rem monospace;margin-top:6px;color:var(--muted)}

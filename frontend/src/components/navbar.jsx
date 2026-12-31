@@ -24,6 +24,7 @@ export default function NavBar({ onGenreChange, onTypeChange, selectedGenre, sel
         <button className={home && selectedType === "tv" && !selectedGenre ? "nav-btn active-type" : "nav-btn"} onClick={() => browse("tv")}>TV Shows</button>
         <button className={pathname === "/bollywood" ? "nav-btn active-type" : "nav-btn"} onClick={() => navigate("/bollywood")}>Bollywood</button>
         <button className={pathname === "/favorites" ? "nav-btn active-type" : "nav-btn"} onClick={() => navigate("/favorites")}>My List</button>
+      <button className={pathname === "/diagnostics" ? "nav-btn active-type" : "nav-btn"} onClick={()=>navigate("/diagnostics")}>Diagnostics</button>
       {nativeAndroid && <button className="nav-btn" onClick={()=>android.checkUpdates().catch(()=>window.alert("Could not check for updates."))}>Updates</button>}
       </nav>
       <div className="nav-actions">
@@ -36,3 +37,4 @@ export default function NavBar({ onGenreChange, onTypeChange, selectedGenre, sel
     </header>
   );
 }
+

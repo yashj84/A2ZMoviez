@@ -5,18 +5,18 @@ import {cachedJSON} from "./catalogCache.js";
 
 export async function getPopular(type,page=1) {
     const path=type==="multi" ? "trending/all/day" : type+"/popular";
-    const data=await cachedJSON(`${BASE_URL}/${path}?api_key=${API_KEY}&page=${page}${type==="multi"?"":"&include_adult=false"}`);
+    const data=await cachedJSON(`${BASE_URL}/${path}?api_key=${API_KEY}&page=${page}${type==="multi"?"":"&include_adult=false"}`,{expect:"results"});
     if(type!=="multi") return data;
     return {...data,results:data.results.filter(item=>!(item.media_type==="tv" && item.original_language==="ja"))};
 }
 
 export async function searchMedia(query,page=1){
-    const data=await cachedJSON(`${BASE_URL}/search/multi?api_key=${API_KEY}&query=${encodeURIComponent(query.trim())}&page=${page}`);
+    const data=await cachedJSON(`${BASE_URL}/search/multi?api_key=${API_KEY}&query=${encodeURIComponent(query.trim())}&page=${page}`,{expect:"results"});
     return {...data,results:data.results.filter(item=>item.media_type!=="person")};
 }
 
 export async function showGenreMovies(genreId,page=1){
-    const data=await cachedJSON(`${BASE_URL}/discover/movie?with_genres=${genreId}&page=${page}&api_key=${API_KEY}`);
+    const data=await cachedJSON(`${BASE_URL}/discover/movie?with_genres=${genreId}&page=${page}&api_key=${API_KEY}`,{expect:"results"});
     return data.results;
 }
 
@@ -70,3 +70,4 @@ export async function getRecommendations(type, id, signal) {
 
 import {getBollywood} from './bollywood.js';
 export const getBollywoodMedia=(type,options)=>getBollywood(BASE_URL,API_KEY,type,options);
+

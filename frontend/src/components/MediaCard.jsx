@@ -1,7 +1,14 @@
-import {memo} from "react";
+import {memo,useState} from "react";
 import { Link } from "react-router-dom";
 import { useMovieContex } from "../context/MovieContext";
 import "../css/MovieCard.css";
+import {recordDiagnostic} from "../services/catalogDiagnostics";
+import "../css/Diagnostics.css";
+function Poster({path,title}){
+    const [attempt,setAttempt]=useState(0);
+    if(!path||attempt===2)return <span className="poster-placeholder"><span>{title}{attempt===2&&<small className="poster-error-code">IMG-001</small>}</span></span>;
+    return <img key={attempt} src={`https://image.tmdb.org/t/p/${attempt===0?"w500":"w342"}${path}`} srcSet={attempt===0?`https://image.tmdb.org/t/p/w342${path} 342w, https://image.tmdb.org/t/p/w500${path} 500w`:undefined} sizes="(max-width:459px) 45vw, 180px" loading="lazy" decoding="async" alt="" onError={()=>{if(attempt===0)setAttempt(1);else{recordDiagnostic("IMG-001","poster");setAttempt(2);}}}/>;
+}
 function MediaCard({ item, type }) {
     const { isFavorites, addToFavorites, removeFavorites } = useMovieContex();
     const favorite = isFavorites(item.id);
@@ -11,7 +18,7 @@ function MediaCard({ item, type }) {
         <article className="Movie-card">
             <Link className="card-link tv-focusable" state={{item,returnTo:window.location.pathname+window.location.search}} to={`/${type}/${item.id}`} aria-label={`Open ${title}`}>
                 <div className="movie-poster">
-                    {item.poster_path ? <img src={`https://image.tmdb.org/t/p/w500${item.poster_path}`} srcSet={`https://image.tmdb.org/t/p/w342${item.poster_path} 342w, https://image.tmdb.org/t/p/w500${item.poster_path} 500w`} sizes="(max-width:459px) 45vw, 180px" loading="lazy" decoding="async" alt="" onError={e=>{e.currentTarget.style.visibility="hidden";}}/> : <span className="poster-placeholder">{title}</span>}
+                    <Poster key={item.poster_path||"none"} path={item.poster_path} title={title}/>
                     <span className="card-play" aria-hidden="true">▶</span>
                     {item.vote_average>0 && <span className="card-rating">★ {Number(item.vote_average).toFixed(1)}</span>}
                 </div>
@@ -23,3 +30,4 @@ function MediaCard({ item, type }) {
 }
 
 export default memo(MediaCard);
+

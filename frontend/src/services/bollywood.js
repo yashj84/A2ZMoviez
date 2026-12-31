@@ -33,10 +33,10 @@ export async function getBollywood(base,key,type,options={}) {
   const {section='popular',page=1,sort=''}=options;
   const url=(path,params)=>{const p=new URLSearchParams(params);p.set('api_key',key);return base+'/'+path+'?'+p;};
   if(section!=='trending'||sort) {
-    const data=await cachedJSON(url('discover/'+type,discoverParams(type,options)));
+    const data=await cachedJSON(url('discover/'+type,discoverParams(type,options)),{expect:'results'});
     return {...data,results:data.results.filter(x=>isHindiIndian(x,type)).map(x=>({...x,media_type:type}))};
   }
-  const data=await cachedJSON(url('trending/'+type+'/week',{page:String(page)}));
+  const data=await cachedJSON(url('trending/'+type+'/week',{page:String(page)}),{expect:'results'});
   const candidates=data.results.filter(x=>trendingMatches(x,type,options));
   // Trending does not support Discover filters; validate Indian origin from details
   // when a trending result does not provide origin metadata.
@@ -47,3 +47,4 @@ export async function getBollywood(base,key,type,options={}) {
   }));
   return {...data,results:verified.filter(Boolean).map(x=>({...x,media_type:type}))};
 }
+

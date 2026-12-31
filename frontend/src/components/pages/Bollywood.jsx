@@ -6,6 +6,8 @@ import {tvGenres,sections} from '../../services/bollywood';
 import MovieCard from '../MovieCard';
 import TVCard from '../TVCard';
 import '../../css/Home.css';
+import {describeError,recordCatalogCount,recordDiagnostic} from '../../services/catalogDiagnostics';
+import {CatalogErrorNotice} from '../CatalogDiagnostics';
 import '../../css/Bollywood.css';
 
 const labels={trending:'Trending this week',popular:'Popular',latest:'Latest releases',top:'Top rated'};
@@ -31,9 +33,20 @@ export default function Bollywood(){
     let active=true;
     getBollywoodMedia(type,{section,genre,year,sort,page}).then(result=>{
       if(active){setError(false);setData({key:requestKey,result});}
-    }).catch(()=>{if(active){setError(true);setData({key:requestKey,result:null});}});
+    }).catch(err=>{if(active){setError(describeError(err,type==='tv'?'bollywood-tv':'bollywood-movie'));setData({key:requestKey,result:null});}});
     return ()=>{active=false;};
   },[type,section,genre,year,sort,page,retry,requestKey]);
+  useEffect(()=>{
+    if(!ready||failed||!result)return;
+    const frame=requestAnimationFrame(()=>{
+      const cards=[...document.querySelectorAll("#bollywood-catalog .movie-grid .Movie-card")];
+      const laidOut=cards.filter(card=>card.offsetWidth>0&&card.offsetHeight>0).length;
+      const area=type==='tv'?'bollywood-tv':'bollywood-movie';
+      recordCatalogCount(area,result.results.length,result.results.length,cards.length,laidOut);
+      if(result.results.length&&(cards.length!==result.results.length||laidOut!==cards.length))recordDiagnostic('RENDER-002',area);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[ready,failed,result,type]);
   const date=type==='movie'?'primary_release_date':'first_air_date';
   const changePage=p=>{change({page:p});document.getElementById('bollywood-catalog')?.scrollIntoView({block:'start'});};
   return <div className="home bollywood">
@@ -48,8 +61,9 @@ export default function Bollywood(){
       <label>Sort<select value={sort} disabled={section==='trending'} onChange={e=>change({sort:e.target.value})}><option value="">Category default</option><option value="popularity.desc">Popularity</option><option value="vote_average.desc">Rating</option><option value={date+'.desc'}>Newest first</option><option value={date+'.asc'}>Oldest first</option></select></label>
     </div>
     <section id="bollywood-catalog" className="catalog"><div className="section-header"><h2>{labels[section]} · {type==='tv'?'Shows':'Movies'}</h2></div>
-    {!ready?<div className="movie-grid" aria-busy="true" aria-label="Loading titles">{Array.from({length:10},(_,i)=><div className="skeleton-card" key={i}><div/><span/></div>)}</div>:failed?<div className="empty-state" role="alert"><p>Could not load Bollywood titles.</p><button className="hero-watch-btn" onClick={()=>setRetry(i=>i+1)}>Try again</button></div>:result.results.length?<div className="movie-grid">{result.results.map(item=>type==='tv'?<TVCard key={item.id} tv={item}/>:<MovieCard key={item.id} movie={item}/>)}</div>:<div className="empty-state"><h3>No titles on this page</h3><p>Try another page or change your filters.</p></div>}
+    {!ready?<div className="movie-grid" aria-busy="true" aria-label="Loading titles">{Array.from({length:10},(_,i)=><div className="skeleton-card" key={i}><div/><span/></div>)}</div>:failed?<CatalogErrorNotice error={error} onRetry={()=>setRetry(i=>i+1)}/>:result.results.length?<div className="movie-grid">{result.results.map(item=>type==='tv'?<TVCard key={item.id} tv={item}/>:<MovieCard key={item.id} movie={item}/>)}</div>:<div className="empty-state"><h3>No titles on this page</h3><p>Try another page or change your filters.</p></div>}
     {ready&&!failed&&<div className="pagination"><button disabled={page===1} onClick={()=>changePage(page-1)}>‹ Previous</button><span>Page {page} of {total}</span><button disabled={page>=total} onClick={()=>changePage(page+1)}>Next ›</button></div>}
     </section>
   </div>;
 }
+

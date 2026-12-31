@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './css/index.css'
 import App from './App.jsx'
+import AppErrorBoundary from './components/AppErrorBoundary'
 import {BrowserRouter} from "react-router-dom"
 
 import { nativeAndroid } from "./services/android";
@@ -18,7 +19,8 @@ if (nativeAndroid) {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-    <App />
+    <AppErrorBoundary><App /></AppErrorBoundary>
     </BrowserRouter>
   </StrictMode>,
 )
+

@@ -33,6 +33,9 @@ public class ReleasePolicyTest {
         assert ReleasePolicy.newer("1.4.1","1.4.0");
         String next="A2ZMoviez-1.4.1.apk";
         assert ReleasePolicy.matchesAsset("1.4.1",next,123,digest,"uploaded","https://github.com/yashj84/A2ZMoviez/releases/download/v1.4.1/"+next);
+        assert ReleasePolicy.newer("1.4.2","1.4.1");
+        assert ReleasePolicy.matchesAsset("1.4.2","A2ZMoviez-1.4.2.apk",123,digest,"uploaded","https://github.com/yashj84/A2ZMoviez/releases/download/v1.4.2/A2ZMoviez-1.4.2.apk");
         System.out.println("Version ordering, asset naming and redirect validation passed.");
     }
 }
+

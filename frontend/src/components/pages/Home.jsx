@@ -9,6 +9,8 @@ import { useNavigate } from "react-router-dom";
 import { genres } from "../../services/genres";
 import { useMovieContex } from "../../context/MovieContext";
 import "../../css/Home.css";
+import {CatalogError,describeError,recordCatalogCount,recordDiagnostic} from "../../services/catalogDiagnostics";
+import {CatalogErrorNotice} from "../CatalogDiagnostics";
 
 const HistorySection=memo(WatchHistory);
 const SuggestedSection=memo(Recommendations);
@@ -31,6 +33,8 @@ export default function Home({ selectedGenre, selectedType = "multi" }) {
     const [error, setError] = useState("");
     const [retry, setRetry] = useState(0);
     const [paused, setPaused] = useState(false);
+    const area=search?"search":selectedGenre?"genre":selectedType==="movie"?"movies":selectedType==="tv"?"shows":"discover";
+    const [received,setReceived]=useState(0);
 
     useEffect(() => {
         let active = true;
@@ -52,25 +56,37 @@ export default function Home({ selectedGenre, selectedType = "multi" }) {
             try {
                 const data = search ? await searchMedia(search, page) : selectedGenre ? await showGenreMovies(selectedGenre,page) : await getPopular(selectedType,page);
                 const results = Array.isArray(data) ? data : data.results;
-                if (!Array.isArray(results)) throw new Error("Catalog unavailable");
+                if (!Array.isArray(results)) throw new CatalogError("CAT-SCHEMA");
                 const today = new Date().toISOString().slice(0,10);
                 const list = results.map(item => ({...item, media_type: item.media_type || (selectedGenre ? "movie" : selectedType)}))
                     .filter(eligible)
                     .filter(item => search || item.media_type !== "movie" || (item.release_date && item.release_date <= today));
                 if (!active) return;
+                setReceived(results.length);
                 setItems(list);
                 setTotal(Array.isArray(data) ? null : data.total_pages ?? null);
                 if (!search && !selectedGenre && page === 1) {
                     setHeroItems(list.filter(item => item.backdrop_path).slice(0,5));
                     setHeroIndex(0);
                 } else { setHeroItems([]); setHeroIndex(0); }
-            } catch {
-                if (active) { setError("The catalog couldn't be loaded. Check your connection and try again."); setItems([]); setHeroItems([]); }
+            } catch (err) {
+                if (active) { setError(describeError(err,area)); setItems([]); setHeroItems([]); }
             } finally { if (active) setLoading(false); }
         }
         load();
         return () => { active = false; };
-    }, [search, selectedGenre, selectedType, page, retry]);
+    }, [search, selectedGenre, selectedType, page, retry, area]);
+
+    useEffect(()=>{
+        if(loading||error)return;
+        const frame=requestAnimationFrame(()=>{
+            const cards=[...document.querySelectorAll("#catalog .movie-grid .Movie-card")];
+            const laidOut=cards.filter(card=>card.offsetWidth>0&&card.offsetHeight>0).length;
+            recordCatalogCount(area,received,items.length,cards.length,laidOut);
+            if(items.length&&(cards.length!==items.length||laidOut!==cards.length))recordDiagnostic("RENDER-002",area);
+        });
+        return ()=>cancelAnimationFrame(frame);
+    },[loading,error,items,received,area]);
 
     useEffect(() => {
         if (paused || heroItems.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -131,7 +147,7 @@ export default function Home({ selectedGenre, selectedType = "multi" }) {
         <section id="catalog" className="catalog">
           <div className="section-header"><h2>{heading}</h2>{!loading && !error && <span>{items.length} titles</span>}</div>
           {loading ? <div className="movie-grid" aria-label="Loading titles" aria-busy="true">{Array.from({length:10},(_,i)=><div className="skeleton-card" key={i}><div/><span/></div>)}</div> :
-            error ? <div className="empty-state" role="alert"><p>{error}</p><button className="hero-watch-btn" onClick={()=>setRetry(i=>i+1)}>Try again</button></div> :
+            error ? <CatalogErrorNotice error={error} onRetry={()=>setRetry(i=>i+1)}/> :
             !items.length ? <div className="empty-state"><h3>No titles found</h3><p>Try a different search or browse another genre.</p>{search && <button className="hero-watch-btn" onClick={clearSearch}>Clear search</button>}</div> :
               <div className="movie-grid">{items.map(item=>item.media_type==="tv"?<TVCard key={`tv-${item.id}`} tv={item}/>:<MovieCard key={`movie-${item.id}`} movie={item}/>)}</div>}
           {!loading && !error && (items.length>0 || page>1) && <div className="pagination">
@@ -141,3 +157,4 @@ export default function Home({ selectedGenre, selectedType = "multi" }) {
       </div>
     );
 }
+

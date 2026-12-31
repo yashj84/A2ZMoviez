@@ -1,19 +1,21 @@
-import { createContext,useState,useContext,useEffect } from "react";
+import { createContext,useState,useContext,useEffect,useRef } from "react";
+
+import {recordDiagnostic} from "../services/catalogDiagnostics";
 
 const MovieContext = createContext()
 
 export const useMovieContex = () => useContext(MovieContext);
 export const MovieProvider = ({children})=>{
+    const dirty=useRef(false);
     const [favorites, setFavorites] = useState(() => {
-    const stored = localStorage.getItem("favorites");
-    return stored ? JSON.parse(stored) : [];
+    try {const data=JSON.parse(localStorage.getItem("favorites")||"[]");if(!Array.isArray(data)||data.some(x=>!x||typeof x!=="object"))throw new Error();return data;}
+    catch {recordDiagnostic("STORAGE-001","favorites");return [];}
 });
 
     useEffect(() => {
-    localStorage.setItem(
-        "favorites",
-        JSON.stringify(favorites)
-    );
+    if(!dirty.current)return;
+    try {localStorage.setItem("favorites",JSON.stringify(favorites));}
+    catch {recordDiagnostic("STORAGE-002","favorites");}
 }, [favorites]);
 
     const addToFavorites = (movie) => {
@@ -25,10 +27,12 @@ export const MovieProvider = ({children})=>{
 
 
 
+    dirty.current=true;
     setFavorites(updated);
 };
 
     const removeFavorites = (movieId) => {
+    dirty.current=true;
     setFavorites(prev =>
         prev.filter(movie => movie.id !== movieId)
     );

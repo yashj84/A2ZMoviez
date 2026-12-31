@@ -1,6 +1,7 @@
 
 import './css/App.css';
 
+import CatalogDiagnostics from './components/CatalogDiagnostics';
 import Bollywood from './components/pages/Bollywood';
 import Home from './components/pages/Home';
 import Favorites from './components/pages/Favorites';
@@ -53,6 +54,7 @@ function App() {
                         }
                     />
 
+                    <Route path="/diagnostics" element={<CatalogDiagnostics />} />
                     <Route path="/bollywood" element={<Bollywood />} />
 
                     <Route
@@ -85,3 +87,4 @@ function App() {
 }
 
 export default App;
+
